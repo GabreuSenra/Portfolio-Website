@@ -1,95 +1,37 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useMemo } from 'react';
+import type { MutableRefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { ISLANDS } from '@/data/projects';
-import { BOUNDARY, BOUNDARY_ROCKS, EXTRA_ROCKS } from './World';
+import { BOUNDARY, BOUNDARY_ROCKS, EXTRA_ROCKS } from './worldLayout';
+import { islandDockZ, islandRadius } from './terrain';
 import * as THREE from 'three';
 
 const SPEED = 9;
-
-// Isometric camera is at [20,20,20] → screen-space axes in world XZ:
-//   Screen UP    (W / ↑) = (-1, 0, -1) / √2
-//   Screen DOWN  (S / ↓) = ( 1, 0,  1) / √2
-//   Screen LEFT  (A / ←) = (-1, 0,  1) / √2
-//   Screen RIGHT (D / →) = ( 1, 0, -1) / √2
 const ISO = 1 / Math.SQRT2;
 const DIR_MAP = {
-  up: new THREE.Vector3(-ISO, 0, -ISO),
-  down: new THREE.Vector3(ISO, 0, ISO),
-  left: new THREE.Vector3(-ISO, 0, ISO),
-  right: new THREE.Vector3(ISO, 0, -ISO),
+  up: new THREE.Vector3(-ISO, 0, -ISO), down: new THREE.Vector3(ISO, 0, ISO),
+  left: new THREE.Vector3(-ISO, 0, ISO), right: new THREE.Vector3(ISO, 0, -ISO),
 };
-
 interface PlayerProps {
   onPositionChange: (pos: THREE.Vector3) => void;
+  touchInput: MutableRefObject<THREE.Vector2>;
+  paused: boolean;
 }
 
-function WakeTrail({ getPosition }: { getPosition: () => THREE.Vector3 }) {
-  const meshRef = useRef<THREE.Mesh>(null);
-  const points = useRef<THREE.Vector3[]>([]);
-
-  const MAX_POINTS = 30;
-  const WIDTH = 0.4;
-
-  useFrame(() => {
-    const p = getPosition();
-
-    points.current.push(p.clone());
-    if (points.current.length > MAX_POINTS) {
-      points.current.shift();
+function Sail({ width, height }: { width: number; height: number }) {
+  const geometry = useMemo(() => {
+    const cloth = new THREE.PlaneGeometry(width, height, 10, 8);
+    const positions = cloth.attributes.position;
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i) / (width * 0.5);
+      const y = positions.getY(i) / (height * 0.5);
+      positions.setZ(i, (1 - x * x) * (1 - y * y * 0.45) * 0.25);
     }
-
-    if (!meshRef.current) return;
-
-    const positions = [];
-    const indices = [];
-
-    for (let i = 0; i < points.current.length; i++) {
-      const curr = points.current[i];
-      const prev = points.current[i - 1] || curr;
-
-      // direção do segmento
-      const dir = curr.clone().sub(prev).normalize();
-
-      // vetor lateral
-      const side = new THREE.Vector3(-dir.z, 0, dir.x).multiplyScalar(WIDTH);
-
-      // dois lados da faixa
-      const left = curr.clone().add(side);
-      const right = curr.clone().sub(side);
-
-      positions.push(left.x, 0.02, left.z);
-      positions.push(right.x, 0.02, right.z);
-
-      if (i < points.current.length - 1) {
-        const base = i * 2;
-        indices.push(base, base + 1, base + 2);
-        indices.push(base + 1, base + 3, base + 2);
-      }
-    }
-
-    const geo = meshRef.current.geometry as THREE.BufferGeometry;
-    geo.setAttribute(
-      'position',
-      new THREE.Float32BufferAttribute(positions, 3)
-    );
-    geo.setIndex(indices);
-    geo.computeVertexNormals();
-  });
-
-  return (
-    <mesh ref={meshRef}>
-      <bufferGeometry />
-      <meshStandardMaterial
-        color="#9bdcff"
-        emissive="#60a5fa"
-        emissiveIntensity={0.4}
-        transparent
-        opacity={0.35}
-        depthWrite={false}
-        side={THREE.DoubleSide}
-      />
-    </mesh>
-  );
+    cloth.computeVertexNormals();
+    return cloth;
+  }, [width, height]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh geometry={geometry} castShadow receiveShadow><meshStandardMaterial color="#fff0ce" roughness={0.95} side={THREE.DoubleSide} /></mesh>;
 }
 
 /** Pirate ship made of Three.js primitives */
@@ -187,16 +129,10 @@ function PirateShip() {
       {/* DICA: Usamos um cilindro aberto cortado ao meio (thetaLength = PI) e esmagado no eixo Z para simular o vento! */}
       
       {/* Vela Principal */}
-      <mesh castShadow position={[0, 1.4, -0.05]} scale={[1, 1, 0.4]} rotation={[0, Math.PI, 0]}>
-        <cylinderGeometry args={[0.7, 0.7, 1.0, 16, 1, true, 0, Math.PI]} />
-        <meshStandardMaterial color="#E6DDB8" roughness={0.9} side={THREE.DoubleSide} />
-      </mesh>
+      <group position={[0, 1.55, -0.05]}><Sail width={1.4} height={1} /></group>
       
       {/* Vela Frontal */}
-      <mesh castShadow position={[0, 1.1, -0.85]} scale={[1, 1, 0.4]} rotation={[0, Math.PI, 0]}>
-        <cylinderGeometry args={[0.5, 0.5, 0.8, 16, 1, true, 0, Math.PI]} />
-        <meshStandardMaterial color="#E6DDB8" roughness={0.9} side={THREE.DoubleSide} />
-      </mesh>
+      <group position={[0, 1.2, -0.8]}><Sail width={1} height={0.8} /></group>
 
       {/* ── Bandeira Pirata ── */}
       <group position={[0, 2.7, 0.1]}>
@@ -227,189 +163,85 @@ function PirateShip() {
         </group>
       ))}
 
-      {/* ── Rastro na Água (Mudei levemente a escala para acomodar o navio maior) ── */}
-      <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[0.9, 1.2, 32]} />
-        <meshStandardMaterial
-          color="#60A5FA"
-          emissive="#3B82F6"
-          emissiveIntensity={0.8}
-          transparent
-          opacity={0.35}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-
     </group>
   );
 }
 
-export default function Player({ onPositionChange }: PlayerProps) {
+export default function Player({ onPositionChange, touchInput, paused }: PlayerProps) {
   const groupRef = useRef<THREE.Group>(null);
-  const posRef = useRef(new THREE.Vector3(0, 0, 0));
-  const facingRef = useRef(0); // current Y-rotation (radians)
-  const keysRef = useRef<Record<string, boolean>>({});
+  const position = useRef(new THREE.Vector3());
+  const facing = useRef(0);
+  const keys = useRef<Record<string, boolean>>({});
+  const move = useMemo(() => new THREE.Vector3(), []);
+  const cameraTarget = useMemo(() => new THREE.Vector3(), []);
   const { camera } = useThree();
 
   useEffect(() => {
-    const down = (e: KeyboardEvent) => { keysRef.current[e.code] = true; };
-    const up = (e: KeyboardEvent) => { keysRef.current[e.code] = false; };
+    const down = (event: KeyboardEvent) => {
+      if ((event.target as HTMLElement)?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
+      keys.current[event.code] = true;
+    };
+    const up = (event: KeyboardEvent) => { keys.current[event.code] = false; };
+    const reset = () => { keys.current = {}; touchInput.current.set(0, 0); };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
+    window.addEventListener('blur', reset);
     return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
+      window.removeEventListener('keydown', down); window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', reset);
     };
-  }, []);
+  }, [touchInput]);
 
-  useFrame((_, delta) => {
-    const keys = keysRef.current;
-    const move = new THREE.Vector3();
-
-    if (keys['KeyW'] || keys['ArrowUp']) move.addScaledVector(DIR_MAP.up, 1);
-    if (keys['KeyS'] || keys['ArrowDown']) move.addScaledVector(DIR_MAP.down, 1);
-    if (keys['KeyA'] || keys['ArrowLeft']) move.addScaledVector(DIR_MAP.left, 1);
-    if (keys['KeyD'] || keys['ArrowRight']) move.addScaledVector(DIR_MAP.right, 1);
-
+  useFrame(({ clock }, frameDelta) => {
+    const delta = Math.min(frameDelta, 0.05);
+    move.set(0, 0, 0);
+    if (!paused) {
+      const input = keys.current;
+      if (input.KeyW || input.ArrowUp) move.add(DIR_MAP.up);
+      if (input.KeyS || input.ArrowDown) move.add(DIR_MAP.down);
+      if (input.KeyA || input.ArrowLeft) move.add(DIR_MAP.left);
+      if (input.KeyD || input.ArrowRight) move.add(DIR_MAP.right);
+      move.addScaledVector(DIR_MAP.right, touchInput.current.x);
+      move.addScaledVector(DIR_MAP.down, touchInput.current.y);
+    }
     if (move.lengthSq() > 0) {
       move.normalize();
-
-      // Rotação visual do barco
-      const targetAngle = Math.atan2(-move.x, -move.z);
-      let diff = targetAngle - facingRef.current;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      facingRef.current += diff * Math.min(1, delta * 10);
-
-      // --- 2. NOVA LÓGICA DE COLISÃO ---
-      const PLAYER_RADIUS = 0.8; // Raio de colisão do barco
-
-      const checkCollision = (testPosX: number, testPosZ: number) => {
-        // Checar Ilhas
+      const angle = Math.atan2(-move.x, -move.z);
+      const diff = Math.atan2(Math.sin(angle - facing.current), Math.cos(angle - facing.current));
+      facing.current += diff * (1 - Math.exp(-delta * 10));
+      const collides = (x: number, z: number) => {
         for (const island of ISLANDS) {
-          const dx = testPosX - island.position[0];
-          const dz = testPosZ - island.position[2];
-          const dist = Math.sqrt(dx * dx + dz * dz);
-          const islandRadius = island.type === 'link' ? 2.4 : 3.0; // Baseado nos cilindros do Island.tsx
-          if (dist < PLAYER_RADIUS + islandRadius) return true;
+          const dx = x - island.position[0], dz = z - island.position[2];
+          if (Math.hypot(dx, dz) < islandRadius(island, Math.atan2(dz, dx)) + 0.8) return true;
+          if (Math.abs(dx) < 0.85 && Math.abs(dz - islandDockZ(island)) < 1.45) return true;
         }
-
-        // Checar Pedras da Borda
-        for (const rock of BOUNDARY_ROCKS) {
-          const scale = 0.7 + ((rock[3] * 3 + 11) % 10) / 12;
-          const rockRadius = 0.7 * scale;
-          const dx = testPosX - rock[0];
-          const dz = testPosZ - rock[2];
-          if (Math.sqrt(dx * dx + dz * dz) < PLAYER_RADIUS + rockRadius) return true;
+        for (const [rx, , rz, seed] of BOUNDARY_ROCKS) {
+          const scale = 0.7 + ((seed * 3 + 11) % 10) / 12;
+          if (Math.hypot(x - rx, z - rz) < 0.8 + 0.7 * scale) return true;
         }
-
-        // Checar Pedras Internas
-        for (const rock of EXTRA_ROCKS) {
-          const rockRadius = 0.7 * rock[2];
-          const dx = testPosX - rock[0];
-          const dz = testPosZ - rock[1]; // Índice 1 é o eixo Z no EXTRA_ROCKS
-          if (Math.sqrt(dx * dx + dz * dz) < PLAYER_RADIUS + rockRadius) return true;
+        for (const [rx, rz, scale] of EXTRA_ROCKS) {
+          if (Math.hypot(x - rx, z - rz) < 0.8 + 0.7 * scale) return true;
         }
-
         return false;
       };
-
-      // Tamanho do passo neste frame
-      const moveX = move.x * SPEED * delta;
-      const moveZ = move.z * SPEED * delta;
-
-      // 3. MOVIMENTO COM DESLIZAMENTO (Wall-Sliding)
-      // Testamos o eixo X e Z separadamente. Se não colidir, aplicamos o movimento.
-      if (!checkCollision(posRef.current.x + moveX, posRef.current.z)) {
-        posRef.current.x += moveX;
-      }
-
-      if (!checkCollision(posRef.current.x, posRef.current.z + moveZ)) {
-        posRef.current.z += moveZ;
-      }
-
-      // Clampar o limite do mundo
-      posRef.current.x = THREE.MathUtils.clamp(posRef.current.x, -BOUNDARY, BOUNDARY);
-      posRef.current.z = THREE.MathUtils.clamp(posRef.current.z, -BOUNDARY, BOUNDARY);
+      const dx = move.x * SPEED * delta, dz = move.z * SPEED * delta;
+      if (!collides(position.current.x + dx, position.current.z)) position.current.x += dx;
+      if (!collides(position.current.x, position.current.z + dz)) position.current.z += dz;
+      const distance = Math.hypot(position.current.x, position.current.z);
+      if (distance > BOUNDARY - 1) position.current.multiplyScalar((BOUNDARY - 1) / distance);
     }
-
-    const t = performance.now() * 0.001;
-
+    const t = clock.elapsedTime;
     if (groupRef.current) {
-      // base position
-      groupRef.current.position.lerp(posRef.current, 0.2);
-
-      // rotação normal
-      groupRef.current.rotation.y = facingRef.current;
-
-      const isMoving = move.lengthSq() > 0.0001;
-
-      // 🌊 BOB (sempre existe, até parado)
-      const bob = Math.sin(t * 1.8) * 0.14;
-      groupRef.current.position.y = bob;
-
-      // 🌊 ROLL (balanço lateral natural do mar)
-      const idleRoll = Math.sin(t * 1.2) * 0.05;
-
-      // 🌊 PITCH leve natural
-      const idlePitch = Math.cos(t * 1.4) * 0.03;
-
-      if (isMoving) {
-        // movimento normalizado
-        const dir = move.clone().normalize();
-
-        // inclinação lateral ao virar
-        const turnTilt = -dir.x * 0.35;
-
-        // leve inclinação pra trás ao acelerar (IMPORTANTE: negativo)
-        const forwardTilt = -dir.z * 0.15;
-
-        groupRef.current.rotation.z = idleRoll + turnTilt;
-        groupRef.current.rotation.x = idlePitch + forwardTilt;
-      } else {
-        // parado = só flutuando
-        groupRef.current.rotation.z = idleRoll;
-        groupRef.current.rotation.x = idlePitch;
-      }
+      const boat = groupRef.current;
+      boat.position.lerp(position.current, 1 - Math.exp(-delta * 12));
+      boat.position.y = Math.sin(t * 1.1 + boat.position.x * 0.62 + boat.position.z * 0.28) * 0.075;
+      boat.rotation.set(Math.cos(t * 1.4) * 0.025, facing.current, Math.sin(t * 1.2) * 0.04);
+      onPositionChange(boat.position);
     }
-
-    onPositionChange(posRef.current.clone());
-
-    // Smooth isometric camera follow
-    const camTarget = new THREE.Vector3(
-      posRef.current.x + 20,
-      20,
-      posRef.current.z + 20
-    );
-    camera.position.lerp(camTarget, 0.07);
-    camera.lookAt(posRef.current);
+    cameraTarget.set(position.current.x + 20, 24, position.current.z + 20);
+    camera.position.lerp(cameraTarget, 1 - Math.exp(-delta * 5));
+    camera.lookAt(position.current);
   });
-
-  return (
-    <>
-      <group ref={groupRef} position={[0, 0, 0]}>
-        <PirateShip />
-      </group>
-      {/* Rastro independente na cena, fora do grupo do barco */}
-      <WakeTrail
-        getPosition={() => {
-          // 1. Usa a posição VISUAL (suavizada pelo lerp) do barco, não o posRef (alvo)
-          const visualPos = groupRef.current
-            ? groupRef.current.position.clone()
-            : posRef.current.clone();
-
-          // 2. A frente do navio é -Z no espaço local.
-          // Portanto, a traseira é +Z. Rotacionando +Z pela direção atual (Y), temos:
-          const backward = new THREE.Vector3(
-            Math.sin(facingRef.current),
-            0,
-            Math.cos(facingRef.current)
-          );
-
-          // 3. Posiciona o rastro 1.2 unidades na direção da traseira
-          return visualPos.add(backward.multiplyScalar(1.2));
-        }}
-      />
-    </>
-  );
+  return <group ref={groupRef}><PirateShip /></group>;
 }

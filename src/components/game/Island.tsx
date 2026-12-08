@@ -1,151 +1,83 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { Island as IslandData } from '@/data/projects';
+import { Island as IslandData, GENRE_CLUSTERS } from '@/data/projects';
 import { Tree } from './Tree';
+import { islandDockZ, islandSeed, sampleIslandHeight } from './terrain';
 
-interface IslandProps {
-  project: IslandData;
-  isNear: boolean;
-  onClick: () => void;
-}
+interface IslandProps { project: IslandData; isNear: boolean; onClick: () => void }
 
-const GENRE_COLORS: Record<string, string> = {
-  'Commercial':  '#7c3aed',
-  'Game Jams':   '#dc2626',
-  'Personal':'#059669',
-  'Links':            '#f59e0b',
-};
-
-/** Link islands have a lighthouse-style tower instead of a generic box */
-function LinkTower({ color }: { color: string }) {
-  const lightRef = useRef<THREE.Mesh>(null);
-  useFrame(({ clock }) => {
-    if (lightRef.current) {
-      const mat = lightRef.current.material as THREE.MeshStandardMaterial;
-      mat.emissiveIntensity = 0.8 + Math.sin(clock.elapsedTime * 2.5) * 0.5;
-      lightRef.current.rotation.y += 0.04;
-    }
-  });
+function Lighthouse({ color, groundHeight }: { color: string; groundHeight: number }) {
   return (
-    <group>
-      {/* Tower base */}
-      <mesh castShadow position={[0, 0.6, 0]}>
-        <cylinderGeometry args={[0.28, 0.38, 1.1, 8]} />
-        <meshStandardMaterial color="#253347" roughness={0.7} metalness={0.15} />
+    <group position={[0, groundHeight, 0]}>
+      <mesh castShadow position={[0, 0.85, 0]}>
+        <cylinderGeometry args={[0.26, 0.45, 1.7, 12]} />
+        <meshStandardMaterial color="#f3ead2" roughness={0.9} />
       </mesh>
-      {/* Tower mid */}
-      <mesh castShadow position={[0, 1.25, 0]}>
-        <cylinderGeometry args={[0.22, 0.28, 0.35, 8]} />
-        <meshStandardMaterial color="#1e3050" roughness={0.7} metalness={0.2} />
+      <mesh castShadow position={[0, 1.05, 0]}>
+        <cylinderGeometry args={[0.33, 0.36, 0.3, 12]} />
+        <meshStandardMaterial color={color} roughness={0.8} />
       </mesh>
-      {/* Lantern room */}
-      <mesh ref={lightRef} castShadow position={[0, 1.52, 0]}>
-        <cylinderGeometry args={[0.2, 0.22, 0.22, 6]} />
-        <meshStandardMaterial
-          color={color}
-          emissive={color}
-          emissiveIntensity={1.0}
-          transparent
-          opacity={0.85}
-        />
+      <mesh position={[0, 1.85, 0]}>
+        <cylinderGeometry args={[0.25, 0.25, 0.34, 8]} />
+        <meshStandardMaterial color="#ffe9ab" emissive="#ffca72" emissiveIntensity={0.8} />
       </mesh>
-      {/* Roof */}
-      <mesh castShadow position={[0, 1.68, 0]}>
-        <coneGeometry args={[0.24, 0.26, 6]} />
-        <meshStandardMaterial color="#1a2535" roughness={0.6} />
+      <mesh castShadow position={[0, 2.12, 0]}>
+        <coneGeometry args={[0.43, 0.35, 8]} />
+        <meshStandardMaterial color="#314c50" roughness={0.8} />
       </mesh>
-    </group>
-  );
-}
-
-/** Standard project island tower */
-function ProjectTower({ color }: { color: string }) {
-  return (
-    <group>
-      <Tree color={color} position={[1.2, 0, 1]} />
-      <Tree color={color} position={[-0.8, 0, 0]} />
-      <Tree color={color} position={[0.2, 0, -0.8]} />
     </group>
   );
 }
 
 export default function Island({ project, isNear, onClick }: IslandProps) {
-  const baseRef    = useRef<THREE.Mesh>(null);
-  const ringRef    = useRef<THREE.Mesh>(null);
-  const emissRef   = useRef(0);
-
-  const genreColor = GENRE_COLORS[project.genre] ?? '#3B82F6';
-  const isLink = project.type === 'link';
-
-  useFrame((_, delta) => {
-    const target = isNear ? 0.65 : 0.08;
-    emissRef.current = THREE.MathUtils.lerp(emissRef.current, target, delta * 4);
-
-    if (baseRef.current) {
-      const mat = baseRef.current.material as THREE.MeshStandardMaterial;
-      mat.emissiveIntensity = emissRef.current;
-    }
-
-    if (ringRef.current) {
-      const scale = isNear ? 1 + Math.sin(Date.now() * 0.003) * 0.08 : 1;
-      ringRef.current.scale.set(scale, scale, scale);
-      const mat = ringRef.current.material as THREE.MeshStandardMaterial;
-      mat.opacity = isNear ? 0.5 + Math.sin(Date.now() * 0.003) * 0.2 : 0;
-    }
+  const marker = useRef<THREE.Mesh>(null);
+  const seed = islandSeed(project.id);
+  const color = GENRE_CLUSTERS[project.genre].color;
+  const groundHeight = (x: number, z: number) => sampleIslandHeight(project, x, z);
+  useFrame(({ clock }, delta) => {
+    if (!marker.current) return;
+    marker.current.position.y = 3.1 + Math.sin(clock.elapsedTime * 1.6 + seed) * 0.12;
+    marker.current.rotation.y += delta * 0.5;
+    const scale = THREE.MathUtils.damp(marker.current.scale.x, isNear ? 1.4 : 1, 6, delta);
+    marker.current.scale.setScalar(scale);
   });
-
   return (
-    <group position={project.position} onClick={onClick}>
-      {/* Island base */}
-      <mesh ref={baseRef} receiveShadow castShadow position={[0, 0, 0]}>
-        <cylinderGeometry args={isLink ? [2.0, 2.4, 0.45, 8] : [2.6, 3.0, 0.5, 6]} />
-        <meshStandardMaterial
-          color={isLink ? '#1a2e1a' : '#253347'}
-          emissive={genreColor}
-          emissiveIntensity={0.08}
-          roughness={0.8}
-          metalness={0.1}
-        />
+    <group position={project.position} onClick={event => { event.stopPropagation(); onClick(); }}>
+      {project.type === 'link' ? <Lighthouse color={color} groundHeight={groundHeight(0, 0)} /> : (
+        <>
+          <Tree position={[-0.65, groundHeight(-0.65, -0.3), -0.3]} rotation={[0, seed, 0]} scale={0.9} />
+          <Tree position={[0.65, groundHeight(0.65, 0.5), 0.5]} rotation={[0, seed + 2, 0]} scale={0.65} />
+          <mesh castShadow position={[0.6, groundHeight(0.6, -0.6) + 0.2, -0.6]} scale={[0.6, 0.75, 0.5]}>
+            <dodecahedronGeometry args={[0.7, 0]} />
+            <meshStandardMaterial color="#8b9690" roughness={1} flatShading />
+          </mesh>
+        </>
+      )}
+      <group position={[0, 0.24, islandDockZ(project)]}>
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[0.85, 0.14, 1.6]} />
+          <meshStandardMaterial color="#99744b" roughness={0.95} />
+        </mesh>
+        {[-0.32, 0.32].map(x => (
+          <mesh key={x} castShadow position={[x, -0.35, 0.55]}>
+            <cylinderGeometry args={[0.065, 0.065, 1.1, 6]} />
+            <meshStandardMaterial color="#594a36" roughness={1} />
+          </mesh>
+        ))}
+      </group>
+      <mesh castShadow position={[-1.3, groundHeight(-1.3, 0.8) + 0.9, 0.8]}>
+        <cylinderGeometry args={[0.025, 0.035, 1.8, 5]} />
+        <meshStandardMaterial color="#785f44" />
       </mesh>
-
-      {/* Island surface */}
-      <mesh receiveShadow castShadow position={[0, 0.25, 0]}>
-        <cylinderGeometry args={isLink ? [1.7, 2.0, 0.28, 8] : [2.2, 2.6, 0.3, 6]} />
-        <meshStandardMaterial
-          color={isLink ? '#e2eb97' : '#f7f6cb'}
-          roughness={0.7}
-          metalness={0.15}
-        />
+      <mesh position={[-1.05, groundHeight(-1.3, 0.8) + 1.55, 0.8]} rotation={[0, 0, -0.08]}>
+        <planeGeometry args={[0.55, 0.36]} />
+        <meshStandardMaterial color={color} side={THREE.DoubleSide} />
       </mesh>
-
-      {/* Genre accent ring */}
-      <mesh position={[0, 0.4, 0]}>
-        <cylinderGeometry args={isLink ? [1.75, 1.75, 0.06, 8] : [2.25, 2.25, 0.06, 6]} />
-        <meshStandardMaterial
-          color={genreColor}
-          emissive={genreColor}
-          emissiveIntensity={0.9}
-          transparent
-          opacity={0.6}
-        />
+      <mesh ref={marker} position={[0, 3.1, 0]}>
+        <octahedronGeometry args={[0.17]} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={isNear ? 1.5 : 0.25} />
       </mesh>
-
-      {/* Proximity pulse ring */}
-      <mesh renderOrder={1} ref={ringRef} position={[0, 0.2, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={isLink ? [2.3, 2.6, 32] : [2.8, 3.2, 32]} />
-        <meshStandardMaterial
-          color="#f59e0b"
-          emissive="#f59e0b"
-          emissiveIntensity={1}
-          transparent
-          opacity={0}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-
-      {/* Tower */}
-      {isLink ? <LinkTower color={genreColor} /> : <ProjectTower color={genreColor} />}
     </group>
   );
 }

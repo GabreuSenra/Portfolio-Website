@@ -1,64 +1,85 @@
-import { useRef, useMemo } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
+import type { MutableRefObject } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { waterVertexShader, waterFragmentShader } from './waterShaders';
+import { WATER_SIZE } from './worldLayout';
 
-const GRID_SIZE = 120;
-const SEGMENTS = 80;
+interface OceanWaterProps {
+  playerPosition: MutableRefObject<THREE.Vector3>;
+  detailed: boolean;
+}
 
-/**
- * Animated ocean plane: vertex displacement via sin/cos waves on the CPU.
- * Simple & performant — no custom shaders needed.
- */
-export default function OceanWater() {
-  const meshRef = useRef<THREE.Mesh>(null);
-  const timeRef = useRef(0);
-
-  const geometry = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(GRID_SIZE, GRID_SIZE, SEGMENTS, SEGMENTS);
-    geo.rotateX(-Math.PI / 2);
-    return geo;
+export default function OceanWater({ playerPosition, detailed }: OceanWaterProps) {
+  const mesh = useRef<THREE.Mesh>(null);
+  const previousPosition = useRef(new THREE.Vector3());
+  const { size } = useThree();
+  const target = useMemo(() => {
+    const buffer = new THREE.WebGLRenderTarget(1, 1, {
+      minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true,
+    });
+    buffer.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
+    return buffer;
   }, []);
+  const uniforms = useMemo(() => ({
+    uTime: { value: 0 },
+    uScene: { value: target.texture }, uDepth: { value: target.depthTexture },
+    uResolution: { value: new THREE.Vector2() },
+    uInverseProjection: { value: new THREE.Matrix4() },
+    uCameraWorld: { value: new THREE.Matrix4() },
+    uView: { value: new THREE.Matrix4() }, uProjection: { value: new THREE.Matrix4() },
+    uPlayer: { value: new THREE.Vector3() }, uDetailed: { value: 1 },
+    uWakeDirection: { value: new THREE.Vector2(0, 1) }, uSpeed: { value: 0 },
+    uAbsorption: { value: new THREE.Vector3(0.58, 0.15, 0.075) },
+    uDeepColor: { value: new THREE.Color('#084d6a') },
+    uShallowColor: { value: new THREE.Color('#2db4a6') },
+  }), [target]);
 
-  useFrame((_, delta) => {
-    timeRef.current += delta * 0.55;
-    const t = timeRef.current;
-    const pos = geometry.attributes.position as THREE.BufferAttribute;
-    const count = pos.count;
+  useEffect(() => {
+    const scale = Math.min(detailed ? 1 : 0.65, 1440 / size.width, 1000 / size.height);
+    target.setSize(Math.max(1, Math.round(size.width * scale)), Math.max(1, Math.round(size.height * scale)));
+  }, [size.width, size.height, detailed, target]);
+  useEffect(() => () => { target.dispose(); target.depthTexture.dispose(); }, [target]);
 
-    for (let i = 0; i < count; i++) {
-      const x = pos.getX(i);
-      const z = pos.getZ(i);
-      // Layered waves
-      const y =
-        Math.sin(x * 0.18 + t * 1.2) * 0.12 +
-        Math.sin(z * 0.22 + t * 0.9) * 0.10 +
-        Math.sin((x + z) * 0.14 + t * 1.5) * 0.07 +
-        Math.cos(x * 0.09 - z * 0.11 + t * 0.7) * 0.05;
-      pos.setY(i, y);
+  // Capture and final pass must use the same updated camera. Positive priority
+  // takes over R3F's render loop. Hide water to avoid framebuffer feedback.
+  useFrame(({ gl, scene, camera, clock }, delta) => {
+    if (!mesh.current) return;
+    uniforms.uTime.value = clock.elapsedTime;
+    uniforms.uPlayer.value.copy(playerPosition.current);
+    const dx = playerPosition.current.x - previousPosition.current.x;
+    const dz = playerPosition.current.z - previousPosition.current.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance > 0.0001) uniforms.uWakeDirection.value.set(dx / distance, dz / distance);
+    uniforms.uSpeed.value = THREE.MathUtils.damp(uniforms.uSpeed.value, Math.min(distance / Math.max(delta, 0.001) / 9, 1), 4, delta);
+    previousPosition.current.copy(playerPosition.current);
+    uniforms.uDetailed.value = detailed ? 1 : 0;
+    uniforms.uResolution.value.set(size.width * gl.getPixelRatio(), size.height * gl.getPixelRatio());
+    camera.updateMatrixWorld();
+    uniforms.uInverseProjection.value.copy(camera.projectionMatrixInverse);
+    uniforms.uCameraWorld.value.copy(camera.matrixWorld);
+    uniforms.uView.value.copy(camera.matrixWorldInverse);
+    uniforms.uProjection.value.copy(camera.projectionMatrix);
+    const previousTarget = gl.getRenderTarget();
+    const updateShadows = gl.shadowMap.autoUpdate;
+    mesh.current.visible = false;
+    try {
+      gl.setRenderTarget(target);
+      gl.clear();
+      gl.render(scene, camera);
+    } finally {
+      mesh.current.visible = true;
+      gl.setRenderTarget(previousTarget);
     }
-    pos.needsUpdate = true;
-    geometry.computeVertexNormals();
-  });
+    gl.shadowMap.autoUpdate = false;
+    try { gl.render(scene, camera); }
+    finally { gl.shadowMap.autoUpdate = updateShadows; }
+  }, 1);
 
   return (
-    <mesh renderOrder={-1} ref={meshRef} geometry={geometry} receiveShadow position={[0, 0, 0]}>
-      <meshPhysicalMaterial
-        color="#0ea5e9"           // Azul base vibrante
-        emissive="#0369a1"        // Um leve brilho interno para não ficar escuro demais
-        emissiveIntensity={0.2}
-        roughness={0.1}          // Água é reflexiva, mas as micro-ondas espalham a luz
-        metalness={0.1}
-        
-        transmission={0.9}        // Faz a água parecer de vidro (substitui a necessidade de opacity)
-        transparent={true}        // Necessário para a transmissão funcionar
-        opacity={1}               // DEVE ser 1 quando usar transmission
-        thickness={-1}           // Simula o "volume" da água. Quanto maior, mais a cor base domina
-        
-        attenuationColor="#93f1e2" 
-        attenuationDistance={3.0} 
-        
-        depthWrite={false}
-      />
+    <mesh ref={mesh} rotation={[-Math.PI / 2, 0, 0]} frustumCulled={false}>
+      <planeGeometry args={[WATER_SIZE, WATER_SIZE, 200, 200]} />
+      <shaderMaterial uniforms={uniforms} vertexShader={waterVertexShader} fragmentShader={waterFragmentShader} />
     </mesh>
   );
 }

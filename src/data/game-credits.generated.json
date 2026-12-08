@@ -1,0 +1,41 @@
+[
+  {
+    "id": "cozy-littlequarium",
+    "source": "steam",
+    "storeId": 3420070,
+    "title": "Cozy Littlequarium",
+    "image": "https://cdn.akamai.steamstatic.com/steam/apps/3420070/library_600x900.jpg",
+    "year": "2025",
+    "comingSoon": false,
+    "developer": "Gentle Giants, Gabreu Senra",
+    "genres": [
+      "Casual",
+      "Indie",
+      "Simulation"
+    ],
+    "platforms": [
+      "Windows"
+    ],
+    "storeName": "Steam",
+    "storeUrl": "https://store.steampowered.com/app/3420070/"
+  },
+  {
+    "id": "dominations",
+    "source": "app-store",
+    "storeId": 922558758,
+    "title": "DomiNations",
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/42/4a/80/424a800a-8d15-c3ec-d7f1-87f0eacc2d32/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/512x512bb.jpg",
+    "year": "2015",
+    "comingSoon": false,
+    "developer": "Nemesis Games, Inc",
+    "genres": [
+      "Action",
+      "Strategy"
+    ],
+    "platforms": [
+      "iOS"
+    ],
+    "storeName": "App Store",
+    "storeUrl": "https://apps.apple.com/app/id922558758"
+  }
+]

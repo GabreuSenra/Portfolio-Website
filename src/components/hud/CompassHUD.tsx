@@ -1,3 +1,5 @@
+import { GENRE_CLUSTERS } from '@/data/projects';
+
 export default function CompassHUD() {
   return (
     <div
@@ -8,20 +10,13 @@ export default function CompassHUD() {
         border: '1px solid rgba(59,130,246,0.1)',
       }}
     >
-      {[
-        { dir: 'SW', label: 'Personal', active: true },
-        { dir: 'N', label: 'Commercials', active: true },
-        { dir: 'NE', label: 'Links', active: true },
-        { dir: 'E', label: 'Game Jams', active: true },
-
-
-      ].map(({ dir, label, active }) => (
-        <div key={dir} className="flex items-center gap-1.5">
+      {Object.values(GENRE_CLUSTERS).map(({ direction, label, color }) => (
+        <div key={label} className="flex items-center gap-1.5">
           <span
             className="font-mono text-[11px] font-semibold w-4 text-center"
-            style={{ color: active ? '#3B82F6' : '#2D4A66' }}
+            style={{ color }}
           >
-            {dir}
+            {direction}
           </span>
           <span className="font-mono text-[9px] uppercase tracking-wider" style={{ color: '#2D4A66' }}>
             {label}

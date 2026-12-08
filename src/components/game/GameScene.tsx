@@ -1,60 +1,54 @@
-import { Canvas } from '@react-three/fiber';
-import { OrthographicCamera, AdaptiveDpr } from '@react-three/drei';
-import { Suspense, useState, useCallback, useEffect } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
+import { OrthographicCamera } from '@react-three/drei';
+import { Suspense, useState, useCallback, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import Player from './Player';
 import IslandMesh from './Island';
 import World from './World';
+import OceanWater from './OceanWater';
+import { BOUNDARY } from './worldLayout';
 import { ISLANDS, Island } from '@/data/projects';
 import ProjectCard from '@/components/hud/ProjectCard';
 import LinksPanel from '@/components/hud/LinksPanel';
 import GameControls from '@/components/hud/GameControls';
-import CompassHUD from '@/components/hud/CompassHUD';
-import { Environment } from '@react-three/drei';
 
-const PROXIMITY_THRESHOLD = 4.5;
+function Camera() {
+  const { size } = useThree();
+  return <OrthographicCamera makeDefault position={[20, 24, 20]} zoom={Math.max(15, Math.min(25, size.width / 52))} near={0.1} far={Math.max(350, BOUNDARY * 3)} />;
+}
 
 export default function GameScene() {
-  const [playerPos, setPlayerPos]       = useState(new THREE.Vector3(0, 0, 0));
-  const [nearIsland, setNearIsland]     = useState<Island | null>(null);
-  const [flashActive, setFlashActive]   = useState(false);
+  const playerPosition = useRef(new THREE.Vector3());
+  const touchInput = useRef(new THREE.Vector2());
+  const [nearIsland, setNearIsland] = useState<Island | null>(null);
   const [linksPanelOpen, setLinksPanelOpen] = useState(false);
+  const [detailed, setDetailed] = useState(() => window.innerWidth >= 768);
 
   const handlePositionChange = useCallback((pos: THREE.Vector3) => {
-    setPlayerPos(pos.clone());
-
+    playerPosition.current.copy(pos);
     let closest: Island | null = null;
-    let minDist = PROXIMITY_THRESHOLD;
-
+    let minDist = 6.2;
     for (const island of ISLANDS) {
-      const dx = pos.x - island.position[0];
-      const dz = pos.z - island.position[2];
-      const dist = Math.sqrt(dx * dx + dz * dz);
-      if (dist < minDist) {
-        minDist = dist;
-        closest = island;
-      }
+      const dist = Math.hypot(pos.x - island.position[0], pos.z - island.position[2]);
+      if (dist < minDist) { minDist = dist; closest = island; }
     }
-    setNearIsland(closest);
+    setNearIsland(previous => previous?.id === closest?.id ? previous : closest);
   }, []);
 
   const handleInteract = useCallback((island: Island) => {
-    setFlashActive(true);
-    setTimeout(() => {
-      setFlashActive(false);
-      window.open(island.url, '_blank');
-    }, 180);
+    const url = island.url.startsWith('/') ? `${import.meta.env.BASE_URL}${island.url.slice(1)}` : island.url;
+    window.open(url, '_blank', 'noopener,noreferrer');
   }, []);
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.code === 'Space' || e.code === 'Enter') && nearIsland) {
-        e.preventDefault();
-        handleInteract(nearIsland);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code === 'Escape') { setLinksPanelOpen(false); return; }
+      if ((event.target as HTMLElement)?.closest('button, a, input, textarea, select')) return;
+      if ((event.code === 'Space' || event.code === 'Enter') && nearIsland && !event.repeat) {
+        event.preventDefault(); handleInteract(nearIsland);
       }
-      if (e.code === 'Tab') {
-        e.preventDefault();
-        setLinksPanelOpen(prev => !prev);
+      if (event.code === 'Tab') {
+        event.preventDefault(); setLinksPanelOpen(previous => !previous);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -62,62 +56,22 @@ export default function GameScene() {
   }, [nearIsland, handleInteract]);
 
   return (
-    <div className="relative w-full h-full select-none">
-      <Canvas
-        shadows
-        gl={{ antialias: true, alpha: false }}
-        style={{ background: 'hsl(222, 47%, 5%)' }}
-      >
-        <AdaptiveDpr pixelated />
-        <fog attach="fog" args={['#071220', 65, 170]} />
-
-        <OrthographicCamera
-          makeDefault
-          position={[20, 20, 20]}
-          zoom={28}
-          near={0.1}
-          far={300}
-        />
-
-        <Environment preset="sunset" />
-
+    <div className="relative w-full h-full select-none" style={{ background: '#197f91' }}>
+      <Canvas shadows dpr={[1, 1.5]} gl={{ antialias: true, alpha: false }}
+        onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05; }}>
+        <color attach="background" args={['#b9ddd7']} />
+        <Camera />
         <Suspense fallback={null}>
-          <World />
-          <Player onPositionChange={handlePositionChange} />
-          {ISLANDS.map(island => {
-            const dx = playerPos.x - island.position[0];
-            const dz = playerPos.z - island.position[2];
-            const dist = Math.sqrt(dx * dx + dz * dz);
-            const isNear = dist < PROXIMITY_THRESHOLD;
-
-            return (
-              <IslandMesh
-                key={island.id}
-                project={island}
-                isNear={isNear}
-                onClick={() => handleInteract(island)}
-              />
-            );
-          })}
+          <World onIslandClick={handleInteract} />
+          <Player onPositionChange={handlePositionChange} touchInput={touchInput} paused={linksPanelOpen} />
+          {ISLANDS.map(island => <IslandMesh key={island.id} project={island} isNear={nearIsland?.id === island.id} onClick={() => handleInteract(island)} />)}
+          <OceanWater playerPosition={playerPosition} detailed={detailed} />
         </Suspense>
       </Canvas>
-
-      {/* HUD */}
       <ProjectCard project={nearIsland} onInteract={handleInteract} />
-      <CompassHUD />
-      <GameControls
-        linksPanelOpen={linksPanelOpen}
-        onToggleLinks={() => setLinksPanelOpen(prev => !prev)}
-      />
+      <GameControls linksPanelOpen={linksPanelOpen} onToggleLinks={() => setLinksPanelOpen(previous => !previous)}
+        detailed={detailed} onToggleDetail={() => setDetailed(previous => !previous)} touchInput={touchInput} />
       <LinksPanel isOpen={linksPanelOpen} onClose={() => setLinksPanelOpen(false)} />
-
-      {/* Flash on interact */}
-      {flashActive && (
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{ background: 'rgba(255,255,255,0.1)', zIndex: 100 }}
-        />
-      )}
     </div>
   );
 }

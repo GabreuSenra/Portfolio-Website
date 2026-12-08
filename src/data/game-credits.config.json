@@ -1,0 +1,29 @@
+{
+  "games": [
+    {
+      "id": "cozy-littlequarium",
+      "source": "steam",
+      "storeId": 3420070
+    },
+    {
+      "id": "dominations",
+      "source": "app-store",
+      "storeId": 922558758,
+      "studioId": "big-huge-games"
+    }
+  ],
+  "studios": [
+    {
+      "id": "fantasy-flight-games",
+      "name": "Fantasy Flight Games",
+      "logo": "assets/images/studios/fantasy-flight-games.webp",
+      "url": "https://www.fantasyflightgames.com/"
+    },
+    {
+      "id": "big-huge-games",
+      "name": "Big Huge Games",
+      "logo": "assets/images/studios/big-huge-games.png",
+      "url": "https://bighugegames.com/"
+    }
+  ]
+}

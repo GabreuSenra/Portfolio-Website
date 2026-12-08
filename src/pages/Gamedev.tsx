@@ -1,5 +1,7 @@
 import React from "react";
 import { GamesProjects } from "@/components/GamesProjects";
+import { GameCredits } from "@/components/GameCredits";
+import { Studios } from "@/components/Studios";
 import { Github, Linkedin, Mail, ArrowDown } from "lucide-react";
 import { SiArtstation, SiItchdotio } from 'react-icons/si';
 import { FaWhatsapp, FaFilePdf } from 'react-icons/fa';
@@ -17,6 +19,8 @@ const skills = {
     ],
     programming: [
         "C#",
+        "HLSL",
+        "Shader Development",
         "Software Architecture",
         "Data Structures & Algorithms",
         "Clean Code Practices",
@@ -180,33 +184,39 @@ const GameDevPage: React.FC = () => {
             {/* EXPERIENCE */}
             <section className="py-20 px-6 max-w-5xl mx-auto">
                 <h2 className="text-3xl font-bold mb-8">Professional Experience</h2>
-                <div className="bg-[#1b1b25] p-8 rounded-2xl shadow-lg">
-                    <h3 className="text-2xl font-semibold">
-                        Bloom Effect Studios
-                    </h3>
-                    <p className="text-gray-400 mb-4">
-                        Game Developer & Project Lead (2019–2026) – Hybrid, Brazil
-                    </p>
-                    <ul className="space-y-2 text-gray-300">
-                        <li>• Designed and implemented scalable game systems</li>
-                        <li>• Gameplay balancing and mechanic design</li>
-                        <li>• Scope planning and milestone organization</li>
-                        <li>• Performance optimization and complex debugging</li>
-                        <li>• Publishing and testing commercial and prototype games</li>
-                    </ul>
-                </div>
-                <div className="bg-[#1b1b25] p-8 rounded-2xl shadow-lg">
-                    <h3 className="text-2xl font-semibold">
-                        Webcore Games
-                    </h3>
-                    <p className="text-gray-400 mb-4">
-                        Unity Developer & Tech Art (2026–now) – Remote, Brazil
-                    </p>
-                    <ul className="space-y-2 text-gray-300">
-                        <li>• VFX art and tech art pipeline, creating atmospheric effects, animated backgrounds, particles, shaders, and material setups in Unity Shader Graphs and HLSL.</li>
-                        <li>• Programmed and integrated Unity systems for gameplay, UI, visual feedback, animations, scene transitions, and dynamic effects across multiple game features.</li>
-                        <li>• Built and dressed complete atmospheric 3D scenes.</li>
-                    </ul>
+                <div className="bg-[#1b1b25] p-6 sm:p-8 rounded-2xl shadow-lg">
+                    <div className="space-y-8">
+                        <article>
+                            <h3 className="text-2xl font-semibold">
+                                Bloom Effect Studios
+                            </h3>
+                            <p className="text-gray-400 mb-4">
+                                Game Developer & Project Lead (2019–2026) – Hybrid, Brazil
+                            </p>
+                            <ul className="space-y-2 text-gray-300">
+                                <li>• Designed and implemented scalable game systems</li>
+                                <li>• Gameplay balancing and mechanic design</li>
+                                <li>• Scope planning and milestone organization</li>
+                                <li>• Performance optimization and complex debugging</li>
+                                <li>• Publishing and testing commercial and prototype games</li>
+                            </ul>
+                        </article>
+                        <article>
+                            <h3 className="text-2xl font-semibold">
+                                Webcore Games
+                            </h3>
+                            <p className="text-gray-400 mb-4">
+                                Unity Developer & Tech Art (2026–now) – Remote, Brazil
+                            </p>
+                            <ul className="space-y-2 text-gray-300">
+                                <li>• VFX art and tech art pipeline, creating atmospheric effects, animated backgrounds, particles, shaders, and material setups in Unity Shader Graphs and HLSL.</li>
+                                <li>• Programmed and integrated Unity systems for gameplay, UI, visual feedback, animations, scene transitions, and dynamic effects across multiple game features.</li>
+                                <li>• Built and dressed complete atmospheric 3D scenes.</li>
+                            </ul>
+                        </article>
+                    </div>
+                    <GameCredits />
+                    <Studios />
                 </div>
             </section>
 

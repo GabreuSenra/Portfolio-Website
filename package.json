@@ -6,7 +6,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "sync:games": "node scripts/sync-game-credits.mjs",
+    "test:game-credits": "node --test scripts/sync-game-credits.test.mjs",
+    "test:archipelago": "node --test scripts/archipelago.test.mjs",
+    "prebuild": "npm run sync:games",
     "build": "vite build",
+    "prebuild:dev": "npm run sync:games",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",

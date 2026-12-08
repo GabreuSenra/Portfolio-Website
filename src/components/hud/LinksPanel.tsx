@@ -60,7 +60,7 @@ export default function LinksPanel({ isOpen, onClose }: LinksPanelProps) {
             transition={{ type: 'tween', ease: [0.25, 0.1, 0.25, 1], duration: 0.25 }}
             className="absolute top-0 right-0 h-full w-72 z-50 flex flex-col"
             style={{
-              background: 'hsla(222, 47%, 5%, 0.95)',
+              background: 'rgba(10, 43, 48, 0.97)',
               backdropFilter: 'blur(16px)',
               borderLeft: '1px solid rgba(59,130,246,0.15)',
             }}
@@ -80,6 +80,7 @@ export default function LinksPanel({ isOpen, onClose }: LinksPanelProps) {
               </div>
               <button
                 onClick={onClose}
+                aria-label="Close links"
                 className="p-1.5 rounded-lg transition-colors"
                 style={{ color: '#4B6A8A' }}
                 onMouseEnter={e => (e.currentTarget.style.color = '#94A3B8')}
@@ -103,7 +104,7 @@ export default function LinksPanel({ isOpen, onClose }: LinksPanelProps) {
                 return (
                   <a
                     key={link.label}
-                    href={link.url}
+                    href={link.url.startsWith('/') ? `${import.meta.env.BASE_URL}${link.url.slice(1)}` : link.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group flex items-center gap-4 px-4 py-3.5 rounded-xl transition-all duration-150"
@@ -146,7 +147,7 @@ export default function LinksPanel({ isOpen, onClose }: LinksPanelProps) {
               style={{ borderTop: '1px solid rgba(59,130,246,0.08)' }}
             >
               <p className="font-mono text-[10px] text-center" style={{ color: '#2D4A66' }}>
-                Press <span style={{ color: '#3B82F6' }}>Tab</span> to close
+                Press <span style={{ color: '#b8dac9' }}>Esc</span> to close
               </p>
             </div>
           </motion.div>

@@ -1,31 +1,24 @@
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, type Variants } from 'framer-motion';
 import { ExternalLink, Gamepad2, Anchor } from 'lucide-react';
-import { Island } from '@/data/projects';
+import { GENRE_CLUSTERS, type Island } from '@/data/projects';
 
 interface ProjectCardProps {
   project: Island | null;
   onInteract: (project: Island) => void;
 }
 
-const GENRE_COLORS: Record<string, string> = {
-  'Commercial':  '#7c3aed',
-  'Game Jams':   '#dc2626',
-  'Personal':'#059669',
-  'Links':            '#f59e0b',
-};
-
-const cardVariants = {
+const cardVariants: Variants = {
   hidden:  { y: 20, opacity: 0, scale: 0.95 },
   visible: { y: 0, opacity: 1, scale: 1, transition: { type: 'tween', ease: [0.25, 0.1, 0.25, 1], duration: 0.22 } },
   exit:    { y: 14, opacity: 0, scale: 0.96, transition: { duration: 0.16 } },
 };
 
-const promptVariants = {
+const promptVariants: Variants = {
   animate: { y: [0, -4, 0], transition: { repeat: Infinity, duration: 1.4, ease: 'easeInOut' } },
 };
 
 export default function ProjectCard({ project, onInteract }: ProjectCardProps) {
-  const genreColor = project ? (GENRE_COLORS[project.genre] ?? '#3B82F6') : '#3B82F6';
+  const genreColor = project ? GENRE_CLUSTERS[project.genre].color : '#91d7a0';
   const isLink = project?.type === 'link';
 
   return (
@@ -37,10 +30,10 @@ export default function ProjectCard({ project, onInteract }: ProjectCardProps) {
           initial="hidden"
           animate="visible"
           exit="exit"
-          className="absolute bottom-6 right-6 w-80 z-50"
+          className="absolute bottom-32 md:bottom-24 right-4 md:right-6 w-[calc(100%-2rem)] max-w-xs max-h-[calc(100%-18rem)] md:max-h-[calc(100%-9rem)] overflow-y-auto z-40"
           style={{
             borderRadius: '12px',
-            background: 'hsla(222, 47%, 4%, 0.90)',
+            background: 'rgba(10, 43, 48, 0.94)',
             backdropFilter: 'blur(14px)',
             boxShadow: '0 0 0 1px rgba(255,255,255,0.08), 0 10px 15px -3px rgba(0,0,0,0.6)',
             border: `1px solid ${genreColor}22`,
@@ -60,10 +53,12 @@ export default function ProjectCard({ project, onInteract }: ProjectCardProps) {
               className="w-full h-full object-cover"
               style={{ filter: 'brightness(0.75) saturate(0.85)' }}
             />
-            <div className="absolute top-3 left-3">
-              <span className="badge-tech" style={{ borderColor: `${genreColor}44`, color: genreColor }}>
-                {project.genre}
-              </span>
+            <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+              {(project.sources ?? ['Links']).map(source => (
+                <span key={source} className="badge-tech" style={{ background: 'rgba(10,43,48,0.9)', borderColor: `${GENRE_CLUSTERS[source].color}44`, color: GENRE_CLUSTERS[source].color }}>
+                  {source}
+                </span>
+              ))}
             </div>
           </div>
 
@@ -84,10 +79,13 @@ export default function ProjectCard({ project, onInteract }: ProjectCardProps) {
             </div>
 
             {project.year && (
-              <p className="font-mono text-[10px] tracking-widest uppercase mb-2" style={{ color: '#4B6A8A' }}>
-                {project.year}
+              <p className="font-mono text-[10px] tracking-widest uppercase mb-2" style={{ color: '#a8c9bb' }}>
+                {project.comingSoon ? `Expected ${project.year}` : project.year}
               </p>
             )}
+
+            {project.studio && <p className="text-xs text-[#b8d1c5] mb-2">{project.studio}</p>}
+            {!!project.platforms?.length && <p className="text-[11px] text-[#a8c9bb] mb-3">{project.platforms.join(' / ')}</p>}
 
             <p className="text-sm leading-relaxed mb-4" style={{ color: '#94A3B8', maxWidth: '28ch' }}>
               {project.description}
