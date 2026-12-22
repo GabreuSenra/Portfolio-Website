@@ -23,6 +23,37 @@ async function getJson(url, fetcher) {
   return response.json();
 }
 
+async function isImage(url, fetcher) {
+  try {
+    const response = await fetcher(url, { method: "HEAD", signal: AbortSignal.timeout(8000) });
+    return response.ok && Boolean(response.headers.get("content-type")?.startsWith("image/"));
+  } catch {
+    return false;
+  }
+}
+
+/** Vertical library art. Older apps use a fixed address; newer ones have a hash that only the store API knows. */
+async function steamCover(storeId, fetcher) {
+  const fixed = `https://cdn.akamai.steamstatic.com/steam/apps/${storeId}/library_600x900.jpg`;
+  if (await isImage(fixed, fetcher)) return fixed;
+
+  try {
+    const query = new URLSearchParams({ input_json: JSON.stringify({
+      ids: [{ appid: storeId }],
+      context: { language: "english", country_code: "US" },
+      data_request: { include_assets: true },
+    }) });
+    const result = await getJson(`https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?${query}`, fetcher);
+    const assets = result.response?.store_items?.[0]?.assets;
+    if (!assets?.asset_url_format || !assets.library_capsule) return null;
+    const path = assets.asset_url_format.replace("${FILENAME}", assets.library_capsule);
+    const cover = artworkUrl(`https://shared.akamai.steamstatic.com/store_item_assets/${path}`);
+    return await isImage(cover, fetcher) ? cover : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchGame(game, fetcher = fetch) {
   // No store page yet: only the title from the catalog is known, so nothing is fetched.
   if (game.source === "tbd") {
@@ -57,18 +88,9 @@ export async function fetchGame(game, fetcher = fetch) {
       throw new Error(`Steam app ${game.storeId} was not found`);
     }
     const data = entry.data;
-    let image = artworkUrl(data.header_image);
-    const cover = `https://cdn.akamai.steamstatic.com/steam/apps/${game.storeId}/library_600x900.jpg`;
     // Some Steam apps do not provide library art. Their store header is the fallback.
-    try {
-      const response = await fetcher(cover, {
-        method: "HEAD",
-        signal: AbortSignal.timeout(8000),
-      });
-      if (response.ok && response.headers.get("content-type")?.startsWith("image/")) {
-        image = cover;
-      }
-    } catch { /* Keep the artwork supplied by the store API. */ }
+    const header = artworkUrl(data.header_image);
+    const image = await steamCover(game.storeId, fetcher) ?? header;
 
     return {
       id: game.id,

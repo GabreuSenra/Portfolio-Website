@@ -42,6 +42,25 @@ test("Steam uses library cover only when it is an image", async () => {
   assert.match(data.image, /library_600x900\.jpg$/);
 });
 
+test("Steam finds the library cover of newer apps, which is not at the fixed address", async () => {
+  const cover = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3420070/abc/library_capsule.jpg?t=1";
+  const data = await fetchGame(steamGame, async (url, options) => {
+    if (options.method === "HEAD") {
+      return url === cover
+        ? { ok: true, headers: new Headers({ "content-type": "image/jpeg" }) }
+        : { ok: false };
+    }
+    if (url.includes("IStoreBrowseService")) {
+      return jsonResponse({ response: { store_items: [{ assets: {
+        asset_url_format: "steam/apps/3420070/${FILENAME}?t=1",
+        library_capsule: "abc/library_capsule.jpg",
+      } }] } });
+    }
+    return jsonResponse(steamResponse);
+  });
+  assert.equal(data.image, cover);
+});
+
 test("App Store uses original release date and does not infer Android from an iOS listing", async () => {
   const data = await fetchGame(mobileGame, async () => jsonResponse({ results: [{
     trackId: 922558758,
