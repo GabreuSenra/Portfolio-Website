@@ -76,6 +76,17 @@ test("a new game or changed store ID cannot silently reuse unrelated cached data
   }), /No cached metadata available/);
 });
 
+test("a game without a store page uses the catalog title and never calls a store", async () => {
+  const fetcher = async () => { throw new Error("Unexpected request"); };
+  const data = await fetchGame({ id: "upcoming", source: "tbd", title: "Upcoming" }, fetcher);
+  assert.equal(data.title, "Upcoming");
+  assert.equal(data.storeName, "TBD");
+  assert.equal(data.storeUrl, null);
+  assert.equal(data.storeId, null);
+  assert.equal(data.image, null);
+  await assert.rejects(fetchGame({ id: "upcoming", source: "tbd" }, fetcher), /Missing title/);
+});
+
 test("duplicate catalog IDs and mismatched store responses are rejected", async () => {
   await assert.rejects(syncGames([steamGame, steamGame]), /IDs must be unique/);
   await assert.rejects(fetchGame(mobileGame, async () => jsonResponse({

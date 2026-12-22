@@ -37,12 +37,12 @@ const { getWorldBounds, EXTRA_ROCKS } = load('@/components/game/worldLayout');
 const { SHELF_EXTENT, islandRadius, sampleIslandHeight, sampleTerrainHeight, sampleSeabedHeight, createTerrainGeometry } = load('@/components/game/terrain');
 
 test('islands exactly cover the union of Published Games and configured Game Credits', () => {
-  const expected = new Set([...PUBLISHED_GAMES.map(game => gameIdentity(game.liveUrl)), ...GAME_CREDITS.map(game => gameIdentity(game.storeUrl))]);
+  const expected = new Set([...PUBLISHED_GAMES.map(game => gameIdentity(game.liveUrl, game.title)), ...GAME_CREDITS.map(game => gameIdentity(game.storeUrl, game.title))]);
   assert.deepEqual(new Set(PROJECT_ISLANDS.map(island => island.id)), expected);
   assert.equal(PROJECT_ISLANDS.length, expected.size);
   assert.deepEqual(ISLANDS.filter(island => island.type === 'link'), LINK_ISLANDS);
   for (const published of PUBLISHED_GAMES) {
-    const island = PROJECT_ISLANDS.find(entry => entry.id === gameIdentity(published.liveUrl));
+    const island = PROJECT_ISLANDS.find(entry => entry.id === gameIdentity(published.liveUrl, published.title));
     assert.equal(island.title, published.title);
     assert.equal(island.description, published.description);
     assert.equal(island.image, published.image);
@@ -54,13 +54,24 @@ test('equivalent store URLs merge memberships while retaining published copy and
   assert.equal(gameIdentity('https://store.steampowered.com/app/3420070/Cozy_Littlequarium/?beta=0'), gameIdentity('https://store.steampowered.com/app/3420070/'));
   assert.equal(gameIdentity('https://apps.apple.com/us/app/dom/id922558758?l=en'), gameIdentity('https://apps.apple.com/app/id922558758'));
   for (const credit of GAME_CREDITS) {
-    const game = PORTFOLIO_GAMES.find(entry => entry.id === gameIdentity(credit.storeUrl));
+    const game = PORTFOLIO_GAMES.find(entry => entry.id === gameIdentity(credit.storeUrl, credit.title));
     assert.ok(game.sources.includes('Game Credits'));
     assert.equal(game.studio, credit.studio);
     assert.deepEqual(game.platforms, credit.platforms);
   }
   const shared = PORTFOLIO_GAMES.find(game => game.id === 'steam-3420070');
   assert.deepEqual(shared.sources, ['Published', 'Game Credits']);
+});
+
+test('a game without a page yet gets one island, no link, and both memberships', () => {
+  const published = { ...PUBLISHED_GAMES[0], id: 998, title: 'Upcoming', image: null, liveUrl: null, gameUrl: null };
+  const record = { ...GAME_CREDITS[0], id: 'upcoming', source: 'tbd', storeId: null, title: 'Upcoming', image: null, storeUrl: null };
+  const credits = getConfiguredCredits({ games: [{ id: 'upcoming', source: 'tbd' }], studios: [] }, [record]);
+  assert.equal(credits.length, 1);
+  const games = buildPortfolioGames([published], credits);
+  assert.equal(games.length, 1);
+  assert.equal(games[0].url, null);
+  assert.deepEqual(games[0].sources, ['Published', 'Game Credits']);
 });
 
 test('adding, editing and removing catalog entries updates the island set automatically', () => {

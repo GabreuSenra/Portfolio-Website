@@ -10,6 +10,16 @@
       "source": "app-store",
       "storeId": 922558758,
       "studioId": "big-huge-games"
+    },
+    {
+      "id": "spore-shop",
+      "source": "steam",
+      "storeId": 5594060
+    },
+    {
+      "id": "hamlet-rivals",
+      "source": "tbd",
+      "title": "Hamlet Rivals"
     }
   ],
   "studios": [

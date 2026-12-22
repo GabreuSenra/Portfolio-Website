@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PUBLISHED_GAMES } from "@/data/published-games";
-import { ExternalLink, Github, Play } from "lucide-react";
+import { ExternalLink, Gamepad2, Github, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -45,11 +45,13 @@ export const GamesProjects = () => {
               {/* Imagem do projeto */}
               <div className="relative h-48 bg-gradient-card overflow-hidden">
                 <div className="w-full h-full bg-muted/20 flex items-center justify-center text-muted-foreground">
-                  <img src={project.image}></img>
+                  {project.image
+                    ? <img src={project.image}></img>
+                    : <Gamepad2 aria-hidden="true" className="h-12 w-12" />}
                 </div>
 
                 {/* Overlay on Hover */}
-                <div className="absolute inset-0 bg-background/80 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-4">
+                {project.liveUrl && <div className="absolute inset-0 bg-background/80 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-4">
                   <Button onClick={() => openLink(project.liveUrl)} size="sm" className="bg-gradient-primary">
                     <ExternalLink className="h-4 w-4 mr-2" />
                     Ver Site
@@ -67,7 +69,7 @@ export const GamesProjects = () => {
                       </Button>
                     )
                   )}
-                </div>
+                </div>}
               </div>
 
               {/* Project Info */}
@@ -101,9 +103,9 @@ export const GamesProjects = () => {
 
                 {/* Action Buttons */}
                 <div className="flex gap-3">
-                  <Button onClick={() => openLink(project.liveUrl)} variant="outline" size="sm" className="flex-1">
-                    <ExternalLink className="h-4 w-4 mr-2" />
-                    Ver Projeto
+                  <Button onClick={() => openLink(project.liveUrl)} disabled={!project.liveUrl} variant="outline" size="sm" className="flex-1">
+                    {project.liveUrl && <ExternalLink className="h-4 w-4 mr-2" />}
+                    {project.liveUrl ? "Ver Projeto" : "Link TBD"}
                   </Button>
                   {project.codeAccess && (
                     <Button onClick={() => openLink(project.githubUrl)} variant="outline" size="sm">

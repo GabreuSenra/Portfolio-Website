@@ -24,7 +24,7 @@
     "source": "app-store",
     "storeId": 922558758,
     "title": "DomiNations",
-    "image": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/42/4a/80/424a800a-8d15-c3ec-d7f1-87f0eacc2d32/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/512x512bb.jpg",
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/7a/9c/c7/7a9cc788-8753-b5b7-55e5-e6b98eef0ff9/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/512x512bb.jpg",
     "year": "2015",
     "comingSoon": false,
     "developer": "Nemesis Games, Inc",
@@ -37,5 +37,37 @@
     ],
     "storeName": "App Store",
     "storeUrl": "https://apps.apple.com/app/id922558758"
+  },
+  {
+    "id": "spore-shop",
+    "source": "steam",
+    "storeId": 5594060,
+    "title": "Spore Shop",
+    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5594060/218f4e0ee281c1f8ab297a0241277379810db054/header.jpg?t=1797875977",
+    "year": null,
+    "comingSoon": true,
+    "developer": "Gentle Giants",
+    "genres": [
+      "Casual"
+    ],
+    "platforms": [
+      "Windows"
+    ],
+    "storeName": "Steam",
+    "storeUrl": "https://store.steampowered.com/app/5594060/"
+  },
+  {
+    "id": "hamlet-rivals",
+    "source": "tbd",
+    "storeId": null,
+    "title": "Hamlet Rivals",
+    "image": null,
+    "year": null,
+    "comingSoon": false,
+    "developer": "",
+    "genres": [],
+    "platforms": [],
+    "storeName": "TBD",
+    "storeUrl": null
   }
 ]

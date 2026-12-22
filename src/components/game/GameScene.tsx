@@ -36,6 +36,7 @@ export default function GameScene() {
   }, []);
 
   const handleInteract = useCallback((island: Island) => {
+    if (!island.url) return;
     const url = island.url.startsWith('/') ? `${import.meta.env.BASE_URL}${island.url.slice(1)}` : island.url;
     window.open(url, '_blank', 'noopener,noreferrer');
   }, []);

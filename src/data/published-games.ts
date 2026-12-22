@@ -5,10 +5,12 @@ export interface PublishedGame {
   description: string;
   category: string;
   technologies: string[];
-  image: string;
-  liveUrl: string;
+  /** null shows a generic icon until there is artwork. */
+  image: string | null;
+  /** null while the page is TBD: the card is shown without a link. */
+  liveUrl: string | null;
   githubUrl: string;
-  gameUrl: string;
+  gameUrl: string | null;
   playable: boolean;
   featured: boolean;
   codeAccess?: boolean;
@@ -143,6 +145,32 @@ export const PUBLISHED_GAMES: PublishedGame[] = [
       liveUrl: "https://gabreu-senra.itch.io/ashen-survivors",
       githubUrl: "#",
       gameUrl: "https://gabreu-senra.itch.io/ashen-survivors",
+      playable: false,
+      featured: false,
+    },
+    {
+      id: 11,
+      title: "Spore Shop",
+      description: "A cozy incremental game where you pop mushrooms to set off chain reactions, vacuum up the spores and sell them to bring a village back to life.",
+      category: "jogos",
+      technologies: [],
+      image: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/5594060/218f4e0ee281c1f8ab297a0241277379810db054/header.jpg",
+      liveUrl: "https://store.steampowered.com/app/5594060/Spore_Shop/",
+      githubUrl: "#",
+      gameUrl: "https://store.steampowered.com/app/5594060/Spore_Shop/",
+      playable: false,
+      featured: false,
+    },
+    {
+      id: 12,
+      title: "Hamlet Rivals",
+      description: "Details to be announced.",
+      category: "jogos",
+      technologies: [],
+      image: null,
+      liveUrl: null,
+      githubUrl: "#",
+      gameUrl: null,
       playable: false,
       featured: false,
     },

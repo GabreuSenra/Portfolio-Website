@@ -6,8 +6,8 @@ export interface PortfolioGame {
   id: string;
   title: string;
   description: string;
-  image: string;
-  url: string;
+  image: string | null;
+  url: string | null;
   tech: string[];
   sources: PortfolioSection[];
   year?: string;
@@ -16,8 +16,9 @@ export interface PortfolioGame {
   platforms?: string[];
 }
 
-/** Store identity ignores tracking queries, localized slugs and trailing slashes. */
-export function gameIdentity(url: string) {
+/** Store identity ignores tracking queries, localized slugs and trailing slashes. Games without a page yet use their title. */
+export function gameIdentity(url: string | null, title: string) {
+  if (!url) return `tbd:${title.trim().toLowerCase()}`;
   const parsed = new URL(url);
   const steamId = parsed.hostname === 'store.steampowered.com' && parsed.pathname.match(/^\/app\/(\d+)(?:\/|$)/)?.[1];
   if (steamId) return `steam-${steamId}`;
@@ -30,7 +31,7 @@ export function gameIdentity(url: string) {
 export function buildPortfolioGames(published: PublishedGame[], credits: GameCredit[]): PortfolioGame[] {
   const games = new Map<string, PortfolioGame>();
   for (const project of published) {
-    const id = gameIdentity(project.liveUrl);
+    const id = gameIdentity(project.liveUrl, project.title);
     if (games.has(id)) continue;
     games.set(id, {
       id, title: project.title, description: project.description, image: project.image,
@@ -38,7 +39,7 @@ export function buildPortfolioGames(published: PublishedGame[], credits: GameCre
     });
   }
   for (const credit of credits) {
-    const id = gameIdentity(credit.storeUrl);
+    const id = gameIdentity(credit.storeUrl, credit.title);
     const publishedGame = games.get(id);
     if (publishedGame) {
       if (!publishedGame.sources.includes('Game Credits')) publishedGame.sources.push('Game Credits');

@@ -47,12 +47,18 @@ export default function ProjectCard({ project, onInteract }: ProjectCardProps) {
 
           {/* Image */}
           <div className="relative overflow-hidden" style={{ height: '130px' }}>
-            <img
-              src={project.image}
-              alt={project.title}
-              className="w-full h-full object-cover"
-              style={{ filter: 'brightness(0.75) saturate(0.85)' }}
-            />
+            {project.image ? (
+              <img
+                src={project.image}
+                alt={project.title}
+                className="w-full h-full object-cover"
+                style={{ filter: 'brightness(0.75) saturate(0.85)' }}
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center" style={{ background: `${genreColor}14`, color: genreColor }}>
+                <Gamepad2 aria-hidden="true" size={36} />
+              </div>
+            )}
             <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
               {(project.sources ?? ['Links']).map(source => (
                 <span key={source} className="badge-tech" style={{ background: 'rgba(10,43,48,0.9)', borderColor: `${GENRE_CLUSTERS[source].color}44`, color: GENRE_CLUSTERS[source].color }}>
@@ -68,14 +74,16 @@ export default function ProjectCard({ project, onInteract }: ProjectCardProps) {
               <h2 className="text-lg font-semibold tracking-tight text-slate-50 leading-tight flex-1">
                 {project.title}
               </h2>
-              <motion.div variants={promptVariants} animate="animate" className="shrink-0 mt-0.5">
-                <div
-                  className="flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[10px] tracking-wider"
-                  style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.35)', color: '#93C5FD' }}
-                >
-                  SPACE
-                </div>
-              </motion.div>
+              {project.url && (
+                <motion.div variants={promptVariants} animate="animate" className="shrink-0 mt-0.5">
+                  <div
+                    className="flex items-center gap-1 px-2 py-0.5 rounded font-mono text-[10px] tracking-wider"
+                    style={{ background: 'rgba(59,130,246,0.15)', border: '1px solid rgba(59,130,246,0.35)', color: '#93C5FD' }}
+                  >
+                    SPACE
+                  </div>
+                </motion.div>
+              )}
             </div>
 
             {project.year && (
@@ -102,7 +110,8 @@ export default function ProjectCard({ project, onInteract }: ProjectCardProps) {
             {/* CTA */}
             <button
               onClick={() => onInteract(project)}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all duration-150"
+              disabled={!project.url}
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-semibold transition-all duration-150 disabled:pointer-events-none disabled:opacity-60"
               style={{ background: `${genreColor}22`, border: `1px solid ${genreColor}44`, color: genreColor }}
               onMouseEnter={e => {
                 (e.currentTarget as HTMLButtonElement).style.background = `${genreColor}33`;
@@ -114,8 +123,8 @@ export default function ProjectCard({ project, onInteract }: ProjectCardProps) {
               }}
             >
               {isLink ? <Anchor size={14} /> : <Gamepad2 size={14} />}
-              {isLink ? `Visitar ${project.title}` : 'Check it out!'}
-              <ExternalLink size={12} />
+              {isLink ? `Visitar ${project.title}` : project.url ? 'Check it out!' : 'Link TBD'}
+              {project.url && <ExternalLink size={12} />}
             </button>
           </div>
         </motion.div>

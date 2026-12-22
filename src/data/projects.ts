@@ -15,8 +15,8 @@ export interface Island {
   sources?: PortfolioSection[];
   studio?: string;
   platforms?: string[];
-  url: string;
-  image: string;
+  url: string | null;
+  image: string | null;
   radius: number;
   position: [number, number, number];
 }

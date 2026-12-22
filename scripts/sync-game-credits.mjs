@@ -24,6 +24,25 @@ async function getJson(url, fetcher) {
 }
 
 export async function fetchGame(game, fetcher = fetch) {
+  // No store page yet: only the title from the catalog is known, so nothing is fetched.
+  if (game.source === "tbd") {
+    if (!game.title?.trim()) throw new Error(`Missing title for ${game.id}`);
+    return {
+      id: game.id,
+      source: game.source,
+      storeId: null,
+      title: game.title.trim(),
+      image: null,
+      year: null,
+      comingSoon: false,
+      developer: "",
+      genres: [],
+      platforms: [],
+      storeName: "TBD",
+      storeUrl: null,
+    };
+  }
+
   if (!Number.isSafeInteger(game.storeId) || game.storeId <= 0) {
     throw new Error(`Invalid store ID for ${game.id}`);
   }
